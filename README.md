@@ -1,3 +1,5 @@
+![Tasmota SML Firmware](https://raw.githubusercontent.com/dhaucke/tasmota-sml-firmware/main/assets/tasmota-sml-firmware-banner.png)
+
 # Tasmota SML Firmware
 
 **Stock Tasmota, rebuilt fresh from upstream every week, with exactly one thing enabled: the Script feature needed to read a German smart meter (SML/D0) via an IR reading head like Hichi.**

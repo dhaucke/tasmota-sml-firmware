@@ -1,0 +1,96 @@
+name: Build SML Tasmota firmware
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Weekly, so we pick up new Tasmota releases (security fixes etc.) without
+    # anyone having to remember to trigger a rebuild.
+    - cron: "0 6 * * 1"
+
+permissions:
+  contents: write
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.get.outputs.tag }}
+    steps:
+      - id: get
+        run: |
+          TAG=$(curl -s https://api.github.com/repos/arendst/Tasmota/releases/latest | jq -r .tag_name)
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: version
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # tasmota = 1MB flash env, confirmed to match the Hichi v1 hardware
+        # (FlashSize:1024 via Tasmota's own Status 4). Add more envs here once
+        # we know Hichi v2's actual flash size.
+        env: [tasmota]
+    steps:
+      - name: Checkout this repo (override file)
+        uses: actions/checkout@v4
+        with:
+          path: sml-firmware
+
+      - name: Checkout Tasmota ${{ needs.version.outputs.tag }}
+        uses: actions/checkout@v4
+        with:
+          repository: arendst/Tasmota
+          ref: ${{ needs.version.outputs.tag }}
+          path: tasmota-src
+
+      - name: Install our override on top of stock Tasmota
+        run: cp sml-firmware/tasmota/user_config_override.h tasmota-src/tasmota/user_config_override.h
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Install PlatformIO
+        run: pip install -U platformio
+
+      - name: Build ${{ matrix.env }}
+        working-directory: tasmota-src
+        run: platformio run -e ${{ matrix.env }}
+
+      - name: Collect binary
+        run: |
+          mkdir -p out
+          find tasmota-src/build_output/firmware -name "${{ matrix.env }}.bin*" \
+            -exec cp {} out/ \;
+          mv out/${{ matrix.env }}.bin out/tasmota-sml-${{ matrix.env }}-${{ needs.version.outputs.tag }}.bin || true
+          mv out/${{ matrix.env }}.bin.gz out/tasmota-sml-${{ matrix.env }}-${{ needs.version.outputs.tag }}.bin.gz || true
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: tasmota-sml-${{ matrix.env }}
+          path: out/*
+
+  release:
+    needs: [version, build]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Create/update release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: sml-${{ needs.version.outputs.tag }}
+          name: SML build (Tasmota ${{ needs.version.outputs.tag }})
+          body: |
+            Stock Tasmota ${{ needs.version.outputs.tag }} rebuilt with only
+            `USE_SCRIPT` enabled on top (see `tasmota/user_config_override.h`)
+            so it can run the SML "sensor53" script for smart-meter reading
+            heads like Hichi. See the README for flashing instructions and
+            which file matches your device's flash size.
+          files: artifacts/**/*

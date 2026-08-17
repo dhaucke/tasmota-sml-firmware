@@ -1,0 +1,4 @@
+.DS_Store
+tasmota-src/
+build_output/
+out/

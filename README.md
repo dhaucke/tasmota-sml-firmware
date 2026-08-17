@@ -16,7 +16,9 @@ Dieses Repo macht daraus ein reproduzierbares Rezept statt eines Blobs:
 
 - **Kein Tasmota-Fork.** Der einzige eigene Inhalt ist [`tasmota/user_config_override.h`](tasmota/user_config_override.h) — eine einzelne Config-Datei, die Tasmotas offiziell unterstützten Override-Mechanismus nutzt und nur `USE_SCRIPT` anschaltet. Kein Byte Tasmota-Quellcode wird verändert.
 - **Wöchentlicher Rebuild gegen aktuelles Tasmota.** Eine GitHub Action holt sich bei jedem Lauf den neuesten offiziellen Tasmota-Release, legt die Override-Datei obendrauf und baut neu. Sicherheits-Patches und Bugfixes von Tasmota kommen automatisch mit.
-- **1MB-Flash-Ziel.** Gebaut für die `tasmota`-Env (1MB Flash) — bestätigt passend zu Hichi v1 Hardware (`FlashSize:1024` laut `Status 4`). Bei ausreichend Platz (aktuell ~336KB frei auf einem vergleichbaren Gerät) bleibt auch Tasmotas `Rules`-Feature aktiv, das [ha-tasmota-sml](https://github.com/dhaucke/ha-tasmota-sml)s Push-Modus nutzt.
+- **1MB-Flash-Ziel.** Gebaut für die `tasmota`-Env (1MB Flash) — bestätigt passend zu Hichi v1 Hardware (`FlashSize:1024` laut `Status 4`).
+
+**Wichtige Einschränkung:** Tasmota erlaubt `USE_RULES` und `USE_SCRIPT` nicht gleichzeitig (`#error "Select either USE_RULES or USE_SCRIPT. They can't both be used at the same time"` — per Compile-Fehler bestätigt, keine reine Platzfrage). Diese Firmware hat deshalb `Rules` deaktiviert; [ha-tasmota-sml](https://github.com/dhaucke/ha-tasmota-sml)s Push-Modus kann darauf also nie greifen und fällt korrekt auf Polling zurück.
 
 ### Flashen
 
@@ -41,7 +43,9 @@ This repo turns that into a reproducible recipe instead of a blob:
 
 - **No Tasmota fork.** The only content of our own is [`tasmota/user_config_override.h`](tasmota/user_config_override.h) — a single config file using Tasmota's officially supported override mechanism, turning on only `USE_SCRIPT`. Not a byte of Tasmota source is touched.
 - **Weekly rebuild against current Tasmota.** A GitHub Action pulls the latest official Tasmota release on every run, layers the override file on top, and rebuilds. Tasmota's own security patches and bugfixes come along automatically.
-- **1MB flash target.** Built for the `tasmota` env (1MB flash) — confirmed to match Hichi v1 hardware (`FlashSize:1024` via `Status 4`). With enough headroom (~336KB free on a comparable device), Tasmota's `Rules` feature stays enabled too, which [ha-tasmota-sml](https://github.com/dhaucke/ha-tasmota-sml)'s push mode relies on.
+- **1MB flash target.** Built for the `tasmota` env (1MB flash) — confirmed to match Hichi v1 hardware (`FlashSize:1024` via `Status 4`).
+
+**Important limitation:** Tasmota doesn't allow `USE_RULES` and `USE_SCRIPT` at the same time (`#error "Select either USE_RULES or USE_SCRIPT. They can't both be used at the same time"` — confirmed via an actual compile failure, not just a space tradeoff). This firmware has `Rules` disabled as a result; [ha-tasmota-sml](https://github.com/dhaucke/ha-tasmota-sml)'s push mode can therefore never work on it and correctly falls back to polling.
 
 ### Flashing
 

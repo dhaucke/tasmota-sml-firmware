@@ -19,6 +19,14 @@
 // Off by default in stock Tasmota (+36k code). Needed for the SML "sensor53"
 // script that decodes a German smart meter's SML/D0 telegram into the
 // standard ENERGY block that ha-tasmota-sml reads.
+//
+// Tasmota hard-forbids having USE_RULES and USE_SCRIPT on at the same time
+// (my_user_config.h: "Select either USE_RULES or USE_SCRIPT. They can't both
+// be used at the same time") — confirmed by a real build failure, not just a
+// flash-space tradeoff. So ha-tasmota-sml's Rule-based push mode can never
+// work on this firmware; it correctly falls back to polling instead.
+#undef USE_RULES
+
 #ifndef USE_SCRIPT
 #define USE_SCRIPT
 #endif
